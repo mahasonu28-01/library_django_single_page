@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Library Management</title>
+  <style>
+    :root { --ink:#172033; --muted:#667085; --line:#e7eaf0; --accent:#3157d5; --bg:#f5f7fb; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Arial, sans-serif; color:var(--ink); background:var(--bg); }
+    .wrap { max-width:1050px; margin:38px auto; padding:0 18px; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:24px; }
+    h1 { margin:0 0 7px; font-size:30px; }
+    .sub { color:var(--muted); margin:0; }
+    .pill { background:#e9efff; color:#2448bd; border-radius:30px; padding:10px 15px; font-weight:700; white-space:nowrap; }
+    .layout { display:grid; grid-template-columns:320px 1fr; gap:20px; align-items:start; }
+    .panel { background:white; border:1px solid var(--line); border-radius:16px; padding:22px; box-shadow:0 8px 24px rgba(20,35,70,.04); }
+    h2 { margin:0 0 18px; font-size:19px; }
+    label { display:block; font-size:13px; font-weight:700; margin:13px 0 6px; }
+    input { width:100%; border:1px solid #d8deea; border-radius:9px; padding:11px 12px; font-size:14px; outline:none; }
+    input:focus { border-color:var(--accent); box-shadow:0 0 0 3px #3157d51a; }
+    button, .search-btn { border:0; border-radius:9px; padding:11px 15px; background:var(--accent); color:white; font-weight:700; cursor:pointer; }
+    .submit { width:100%; margin-top:18px; }
+    .search { display:flex; gap:8px; margin-bottom:16px; }
+    .search input { flex:1; }
+    .search a { color:var(--muted); align-self:center; text-decoration:none; font-size:13px; }
+    .table-wrap { overflow-x:auto; }
+    table { border-collapse:collapse; width:100%; min-width:550px; }
+    th, td { padding:13px 10px; text-align:left; border-bottom:1px solid var(--line); font-size:14px; }
+    th { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+    .delete { background:#fff0f0; color:#c22c36; padding:8px 10px; font-size:12px; }
+    .message { padding:11px 13px; border-radius:9px; margin-bottom:14px; background:#eaf8ef; color:#176b36; font-size:14px; }
+    .errorlist { color:#bd2835; font-size:12px; padding-left:18px; }
+    .empty { text-align:center; color:var(--muted); padding:32px 10px; }
+    footer { color:var(--muted); text-align:center; font-size:12px; margin:22px 0; }
+    @media(max-width:760px) { .layout { grid-template-columns:1fr; } header { align-items:flex-start; flex-direction:column; } h1 { font-size:25px; } }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Library Management</h1>
+      <p class="sub">Manage your book collection in one place.</p>
+    </div>
+    <div class="pill">{{ total_books }} book{{ total_books|pluralize }}</div>
+  </header>
+
+  {% if messages %}
+    {% for message in messages %}<div class="message">{{ message }}</div>{% endfor %}
+  {% endif %}
+
+  <main class="layout">
+    <section class="panel">
+      <h2>Add a new book</h2>
+      <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <label for="{{ form.title.id_for_label }}">Book title</label>
+        {{ form.title }}{{ form.title.errors }}
+        <label for="{{ form.author.id_for_label }}">Author</label>
+        {{ form.author }}{{ form.author.errors }}
+        <label for="{{ form.isbn.id_for_label }}">ISBN</label>
+        {{ form.isbn }}{{ form.isbn.errors }}
+        <label for="{{ form.quantity.id_for_label }}">Quantity</label>
+        {{ form.quantity }}{{ form.quantity.errors }}
+        <button class="submit" type="submit">Add book</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Book collection</h2>
+      <form class="search" method="get">
+        <input type="search" name="q" value="{{ query }}" placeholder="Search title, author or ISBN">
+        <button class="search-btn" type="submit">Search</button>
+        {% if query %}<a href="{% url 'home' %}">Clear</a>{% endif %}
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Book</th><th>Author</th><th>ISBN</th><th>Qty</th><th>Action</th></tr></thead>
+          <tbody>
+          {% for book in books %}
+            <tr>
+              <td><strong>{{ book.title }}</strong></td>
+              <td>{{ book.author }}</td>
+              <td>{{ book.isbn }}</td>
+              <td>{{ book.quantity }}</td>
+              <td>
+                <form method="post" action="{% url 'delete_book' book.id %}" onsubmit="return confirm('Delete this book?');">
+                  {% csrf_token %}
+                  <button class="delete" type="submit">Delete</button>
+                </form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="empty">{% if query %}No matching books found.{% else %}No books added yet. Add your first book using the form.{% endif %}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <footer>Library Management System · Django + SQLite</footer>
+</div>
+</body>
+</html>
